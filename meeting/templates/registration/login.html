@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+{{ form.media }}
+
+<div class="row my-3">
+    <form method="post" class="form-group col-md-12">
+        {% csrf_token %}
+        {{ form|crispy }}
+
+        <div class="d-grid gap-2">
+            <button class="btn btn-primary" type="submit">Login</button>
+            <a class="btn btn-success" href="{% url 'register' %}" role="button">Register</a>
+            <a class="btn btn-secondary" href="{% url 'password_reset' %}" role="button">Reset password</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Eftech Energy Solutions Meeting Room Booking{% endblock %}
+
+{% block content %}
+{% include '_event.html' %}
+{% include '_alert.html' %}
+
+<div class="row my-3">
+    <div class="col-md-12">
+        <div id="calendar"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    $(document).ready(function () {
+        const calendar = $('#calendar').fullCalendar(
+            {
+                header:
+                {
+                    left: 'prev, next, today',
+                    center: 'title',
+                    right: 'month, agendaWeek, agendaDay'
+                },
+                editable: true,
+                eventClick: view_event,
+                eventDrop: update_event,
+                eventOverlap: false,
+                eventResize: update_event,
+                events: '/get_events/',
+                selectable: true,
+                selectHelper: true
+            }
+        );
+
+        function format_date_time(datetime) {
+            return $.fullCalendar.formatDate(datetime, 'Y-MM-DD HH:mm:ss');
+        }
+
+        function remove_event(event) {
+            if (confirm(`Do you want to remove ${event.title}?`)) {
+                $.ajax({
+                    data: { 'id': event.id },
+                    url: '/remove_event/',
+                    error: function (data) { alert('An error has occurred'); },
+                    success: function (data) {
+                        calendar.fullCalendar('refetchEvents');
+                        alert('Meeting removed');
+                    }
+                });
+            }
+        }
+
+        function update_event(event) {
+            $.ajax({
+                data: { 'title': event.title, 'start': format_date_time(event.start), 'end': format_date_time(event.end), 'id': event.id },
+                url: '/update_event/',
+                error: function (data) { alert('An error has occurred'); },
+                success: function (data) {
+                    calendar.fullCalendar('refetchEvents');
+                    alert('Meeting date / time updated');
+                }
+            });
+        }
+
+        function view_event(event) {
+            const eventModal = new bootstrap.Modal('#event');
+
+            $('#deleteEvent').click(function () {
+                eventModal.hide();
+                remove_event(event);
+            });
+
+            $('#event').on('show.bs.modal', function () {
+                $('#description').val(event.description);
+                $('#ees1').prop('checked', event.ees1);
+                $('#ees2').prop('checked', event.ees2);
+                $('#eventId').val(event.id);
+                $('#eventLabel').text(event.title);
+                $('#name').val(event.title);
+                $('#remarks').val(event.remarks);
+                $('#staffEmails').val(event.staff_emails);
+                $('#venue').val(event.venue);
+            });
+
+            eventModal.show();
+        }
+    });
+</script>
+{% endblock %}
