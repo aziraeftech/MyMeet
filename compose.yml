@@ -6,7 +6,7 @@ services:
     restart: always
     env_file:
       - .env
-      - path: override.env
+      - path: .env.override
         required: false
     ports:
       - ${DB_DEBUG_PORT:-}:5432
@@ -21,7 +21,7 @@ services:
       - .:/code
     env_file:
       - .env
-      - path: override.env
+      - path: .env.override
         required: false
     ports:
       - ${WEB_PORT:-}:8000
