@@ -41,9 +41,9 @@
     };
     window.mymeet.updateModal = updateModal;
 
-    document.addEventListener('DOMContentLoaded', () => { 
+    document.addEventListener('DOMContentLoaded', () => {
         const form = document.getElementById('event_form');
-        form.addEventListener('submit', function(e) {
+        form.addEventListener('submit', function (e) {
             e.preventDefault();
             const formdata = new FormData(form, e.submitter);
             const event = Object.fromEntries(formdata.entries());

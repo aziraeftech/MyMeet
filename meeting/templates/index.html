@@ -16,6 +16,8 @@
 {% block script %}
 <script>
     $(document).ready(function () {
+        const createToast = window.mymeet.createToast;
+        const eventModal = new bootstrap.Modal(`#event`);
         const calendar = $('#calendar').fullCalendar(
             {
                 header:
@@ -25,21 +27,46 @@
                     right: 'month, agendaWeek, agendaDay'
                 },
                 editable: true,
-                eventClick: view_event,
-                eventDrop: update_event,
+                eventClick: viewEvent,
+                eventDrop: updateEvent,
                 eventOverlap: false,
-                eventResize: update_event,
+                eventResize: updateEvent,
                 events: '/get_events/',
                 selectable: true,
-                selectHelper: true
+                selectHelper: true,
             }
         );
 
-        function format_date_time(datetime) {
+        $.ajaxSetup({
+            beforeSend: function (xhr, settings) {
+                function getCookie(name) {
+                    var cookieValue = null;
+                    if (document.cookie && document.cookie != '') {
+                        var cookies = document.cookie.split(';');
+                        for (var i = 0; i < cookies.length; i++) {
+                            var cookie = jQuery.trim(cookies[i]);
+                            // Does this cookie string begin with the name we want?
+                            if (cookie.substring(0, name.length + 1) == (name + '=')) {
+                                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                                break;
+                            }
+                        }
+                    }
+                    return cookieValue;
+                }
+                if (!(/^http:.*/.test(settings.url) || /^https:.*/.test(settings.url))) {
+                    // Only send the token to relative URLs i.e. locally.
+                    xhr.setRequestHeader("X-CSRFToken", getCookie('csrftoken'));
+                }
+            }
+        });
+
+        function formatDateTime(datetime) {
+            if (!moment.isMoment(datetime)) return datetime;
             return $.fullCalendar.formatDate(datetime, 'Y-MM-DD HH:mm:ss');
         }
 
-        function remove_event(event) {
+        function removeEvent(event) {
             if (confirm(`Do you want to remove ${event.title}?`)) {
                 $.ajax({
                     data: { 'id': event.id },
@@ -53,36 +80,35 @@
             }
         }
 
-        function update_event(event) {
+        function updateEvent(event) {
+            event.start = formatDateTime(event.start)
+            event.end = formatDateTime(event.end || event.start)
+            event.name ??= event.title
+            // Convert JQuery object back to POJO.
+            event = Object.fromEntries(
+                Object.entries(event)
+                    .filter(([k, v]) => ['id', 'name', 'description', 'remarks', 'start', 'end', 'ees2', 'ees1', 'staff_emails', 'visitor_emails'].includes(k))
+            )
             $.ajax({
-                data: { 'title': event.title, 'start': format_date_time(event.start), 'end': format_date_time(event.end), 'id': event.id },
+                data: JSON.stringify(event),
                 url: '/update_event/',
-                error: function (data) { alert('An error has occurred'); },
-                success: function (data) {
-                    calendar.fullCalendar('refetchEvents');
-                    alert('Meeting date / time updated');
-                }
+                method: 'POST',
+                contentType: "application/json; charset=utf-8",
+                error: function (data) { createToast(data.statusText || 'An unknown error has occured. Please contact admin.', 'error'); },
+                success: function (data) { createToast(data.statusText, 'success'); },
+                complete: function (data) { calendar.fullCalendar('refetchEvents'); }
             });
         }
+        window.mymeet.updateEvent = updateEvent
 
-        function view_event(event) {
-            const eventModal = new bootstrap.Modal('#event');
-
+        function viewEvent(event) {
             $('#deleteEvent').click(function () {
                 eventModal.hide();
-                remove_event(event);
+                removeEvent(event);
             });
 
-            $('#event').on('show.bs.modal', function () {
-                $('#description').val(event.description);
-                $('#ees1').prop('checked', event.ees1);
-                $('#ees2').prop('checked', event.ees2);
-                $('#eventId').val(event.id);
-                $('#eventLabel').text(event.title);
-                $('#name').val(event.title);
-                $('#remarks').val(event.remarks);
-                $('#staffEmails').val(event.staff_emails);
-                $('#venue').val(event.venue);
+            $(`#event`).on('show.bs.modal', function () {
+                window.mymeet.updateModal(event);
             });
 
             eventModal.show();
