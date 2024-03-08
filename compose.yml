@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:latest
+    restart: always
+    env_file:
+      - .env
+      - path: override.env
+        required: false
+    ports:
+      - ${DB_DEBUG_PORT:-}:5432
+    volumes:
+      - /var/lib/postgres/data
+    networks:
+      - default
+
+  web:
+    build: .
+    volumes:
+      - .:/code
+    env_file:
+      - .env
+      - path: override.env
+        required: false
+    ports:
+      - ${WEB_PORT:-}:8000
+      - ${DEBUG_PORT:-}:3000
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.mymeet.entrypoints=http,https
+      - traefik.http.routers.mymeet.rule=Host(`mymeet.local`)
+      - traefik.http.routers.mymeet.service=mymeet-service
+      - traefik.http.services.mymeet-service.loadbalancer.server.port=8000
+    networks:
+      - proxy
+      - default
+    depends_on:
+      - db
+
+networks:
+  default:
+    external: false
+  proxy:
+    external: true
