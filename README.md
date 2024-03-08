@@ -8,7 +8,7 @@ Use Docker. Installation instructions can be found here:
 - [Windows](https://docs.docker.com/desktop/install/windows-install/).
 - [Linux](https://docs.docker.com/desktop/install/linux-install/)
 
-### Quick Deployment
+### Quick Deployment with Docker
 Pre-requisite: Docker is installed.
 1. Create an `override.env` file in the base of the folder. Set the variables below to your preference (recommended for local dev in example):
 ```env
