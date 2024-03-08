@@ -1,0 +1,20 @@
+<input type="text" name="{{ widget.name }}" {% include "django/forms/widgets/attrs.html" %}>
+
+<!-- TODO: Fix Hack -->
+{{ widget.value|json_script }}
+<script defer>
+    $(document).ready(() => {
+        const el_input = $('#{{ widget.attrs.id }}');
+        const val = JSON.parse(el_input.next().text())
+        if (val == 'null' || val == null) el_input.val('');
+        if (Array.isArray(val) && val.length > 0) el_input(val.join(','))
+
+        const choices = new Choices(el_input[0], {
+            removeItems: true,
+            removeItemButton: true,
+            duplicateItemsAllowed: false,
+        });
+        window.mymeet.choices['{{ widget.attrs.id|escapejs }}'] = choices
+        // choices.setValue(val)
+    })
+</script>

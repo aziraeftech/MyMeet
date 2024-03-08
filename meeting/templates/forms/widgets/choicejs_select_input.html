@@ -1,0 +1,17 @@
+{% include "django/forms/widgets/select.html" %}
+
+<!-- TODO: Fix Hack -->
+{{ widget.value|json_script }}
+<script defer>
+    $(document).ready(() => {
+        const el_input = $('#{{ widget.attrs.id }}');
+        const val = JSON.parse(el_input.next().text())
+        const choices = new Choices(el_input[0], {
+            removeItems: true,
+            removeItemButton: true,
+        });
+        window.mymeet.choices['{{ widget.attrs.id|escapejs }}'] = choices
+        // choices.setChoiceByValue(val)
+    })
+
+</script>
