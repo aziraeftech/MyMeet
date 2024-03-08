@@ -23,7 +23,7 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 ```
 
-2. Run `docker compose --env-file ./.env --env-file ./override.env up` in the folder from the terminal. Any messages to STDOUT and STDERR will be displayed in the terminal.
+2. Run `docker compose --env-file ./.env --env-file ./.env.override up` in the folder from the terminal. Any messages to STDOUT and STDERR will be displayed in the terminal.
 
 3. Connect to system using the URL `localhost:8000`.
 
