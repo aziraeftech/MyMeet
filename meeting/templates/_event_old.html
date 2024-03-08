@@ -1,0 +1,143 @@
+<div class="modal fade" id="event-owner" data-bs-keyboard="false" tabindex="-1" aria-labelledby="eventLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form class="modal-content" method="post">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="eventLabel"></h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                {% csrf_token %}
+                <input id="event-owner-eventId" name="id" type="hidden">
+
+                <div class="row mb-3">
+                    <label for="event-owner-name" class="col-md-4 col-form-label fw-bold">Meeting Title</label>
+                    <div class="col-md-8">
+                        <input class="form-control" id="event-owner-name" name="name">
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label for="event-owner-description" class="col-md-4 col-form-label fw-bold">Description</label>
+                    <div class="col-md-8">
+                        <input class="form-control" id="event-owner-description" name="description">
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4 col-form-label fw-bold">Venue</div>
+
+                    <div class="col-md-8">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check form-check-inline mb-3">
+                                    <label class="form-check-label" for="event-owner-ees1">EES Meeting Room Level 27</label>
+                                    <input class="form-check-input" type="checkbox" id="event-owner-ees1" name="ees1" value="True">
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-check-inline mb-3">
+                                    <label class="form-check-label" for="event-owner-ees2">EES Meeting Room Level 23</label>
+                                    <input class="form-check-input" type="checkbox" id="event-owner-ees2" name="ees2" value="True">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label for="event-owner-remarks" class="col-md-4 col-form-label fw-bold">Remarks</label>
+                    <div class="col-md-8">
+                        <input class="form-control" id="event-owner-remarks" name="remarks">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <label for="event-owner-staffEmails" class="col-md-4 col-form-label fw-bold">Staff emails</label>
+                    <div class="col-md-8">
+                        <input class="form-control" id="event-owner-staffEmails" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-primary" type="submit">Update</button>
+                <button class="btn btn-danger" id="deleteEvent" type="button">Delete</button>
+                <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Close</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="event" data-bs-keyboard="false" tabindex="-1" aria-labelledby="eventLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form class="modal-content" method="post">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="eventLabel"></h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                {% csrf_token %}
+                <input id="event-eventId" name="id" type="hidden">
+
+                <div class="row mb-3">
+                    <label for="event-name" class="col-md-4 col-form-label fw-bold">Meeting Title</label>
+                    <div class="col-md-8">
+                        <input disabled class="form-control" id="event-name" name="name">
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label for="event-description" class="col-md-4 col-form-label fw-bold">Description</label>
+                    <div class="col-md-8">
+                        <input disabled class="form-control" id="event-description" name="description">
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4 col-form-label fw-bold">Venue</div>
+
+                    <div class="col-md-8">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check form-check-inline mb-3">
+                                    <label class="form-check-label" for="event-ees1">EES Meeting Room Level 27</label>
+                                    <input disabled class="form-check-input" type="checkbox" id="event-ees1" name="ees1" value="True">
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-check form-check-inline mb-3">
+                                    <label class="form-check-label" for="event-ees2">EES Meeting Room Level 23</label>
+                                    <input disabled class="form-check-input" type="checkbox" id="event-ees2" name="ees2" value="True">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <label for="event-remarks" class="col-md-4 col-form-label fw-bold">Remarks</label>
+                    <div class="col-md-8">
+                        <input disabled class="form-control" id="event-remarks" name="remarks">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <label for="event-staffEmails" class="col-md-4 col-form-label fw-bold">Staff emails</label>
+                    <div class="col-md-8">
+                        <input disabled class="form-control" id="event-staffEmails" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Close</button>
+            </div>
+        </form>
+    </div>
+</div>

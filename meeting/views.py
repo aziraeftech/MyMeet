@@ -1,50 +1,59 @@
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
-from django.http import JsonResponse
+from django.http import (
+    HttpRequest,
+    HttpResponseBadRequest,
+    HttpResponseForbidden,
+    JsonResponse,
+)
 from django.shortcuts import render, redirect
 from meeting.forms import EventForm, RegisterForm
-from meeting.models import Events, Users
+from meeting.models import Event, User
+from django.contrib.auth.base_user import AbstractBaseUser
 import json
 
 
 @login_required
 def add_event(request):
-    if request.method == 'POST':
-        form = EventForm(request.POST)
-
-        if form.is_valid():
-            form = form.save(commit=False)
-            form.user = request.user
-            form.save()
-            emails = json.loads(form.staff_emails)
-            send_notifications('Meeting added', form, emails)
-            return redirect('home')
+    if request.method == "POST":
+        if upsert_event_instance(request):
+            return redirect("home")
 
     else:
         form = EventForm()
 
-    return render(request, 'add_event.html', {
-        'emails': Users.objects.values_list('email', flat=True),
-        'form': form,
-    })
+    return render(
+        request,
+        "add_event.html",
+        {
+            "users": [
+                {"email": user.email, "id": user.pk} for user in User.objects.all()
+            ],
+            "form": form,
+        },
+    )
 
 
 @login_required
 def get_events(request):
     events = []
 
-    for event in Events.objects.all():
-        events.append({
-            'id': event.id,
-            'title': event.name,
-            'description': event.description,
-            'ees1': event.ees1,
-            'ees2': event.ees2,
-            'start': event.start,
-            'end': event.end,
-            'remarks': event.remarks,
-            'staff_emails': event.staff_emails,
-        })
+    for event in Event.objects.all():
+        events.append(
+            {
+                "id": event.id,
+                "title": event.name,
+                "description": event.description,
+                "ees1": event.ees1,
+                "ees2": event.ees2,
+                "start": event.start,
+                "end": event.end,
+                "remarks": event.remarks,
+                "staff_emails": [str(user.pk) for user in event.staff_emails.all()],
+                "visitor_emails": event.visitor_emails,
+                "owner_id": event.user.pk,
+            }
+        )
 
     return JsonResponse(events, safe=False)
 
@@ -53,62 +62,93 @@ def get_events(request):
 def home(request):
     alert = None
 
-    if request.method == 'POST':
-        alert = 'Meeting details updated'
-        event = Events.objects.get(id=request.POST['id'])
-        event.description = request.POST['description']
-        event.name = request.POST['name']
-        event.remarks = request.POST['remarks']
-        event.ees1 = request.POST.get('ees1', False)
-        event.ees2 = request.POST.get('ees2', False)
-        event.save()
+    context = {
+        "alert": alert,
+        "user": request.user,
+        "form": EventForm,
+    }
 
-    return render(request, 'index.html', {'alert': alert})
+    return render(request, "index.html", context)
 
 
 def register(request):
-    if request.method == 'POST':
+    if request.method == "POST":
         form = RegisterForm(request.POST)
 
         if form.is_valid():
             form.save()
-            return redirect('home')
+            return redirect("home")
 
     else:
         form = RegisterForm()
 
-    return render(request, 'registration/register.html', {'form': form})
+    return render(request, "registration/register.html", {"form": form})
 
 
 @login_required
 def remove_event(request):
-    event = Events.objects.get(id=request.GET['id'])
-    event.delete()
-    emails = json.loads(event.staff_emails)
-    send_notifications('Meeting cancelled', event, emails)
+    event = Event.objects.get(id=request.POST["id"])
+    event_user: AbstractBaseUser = event.user
+    request_user = request.user
+    if event_user.pk is request_user.pk:
+        event.delete()
+        send_notifications("Meeting cancelled", event)
     return JsonResponse({})
 
 
-def send_notifications(message, event, emails):
-    ees1 = 'EES Meeting Room Level 27'
-    ees2 = 'EES Meeting Room Level 23'
-    venue = ees1 if event.ees1 else '', ees2 if event.ees2 else ''
+def send_notifications(message, event):
+    ees1 = "EES Meeting Room Level 27"
+    ees2 = "EES Meeting Room Level 23"
+    venue = ees1 if event.ees1 else "", ees2 if event.ees2 else ""
+    emails = [staff.email for staff in event.staff_emails.all()]
+    emails += event.visitor_emails
 
     send_mail(
         message,
-        f'Name: {event.name}\nDescription: {event.description}\nVenue: {venue}\nStart: {event.start}\nEnd: {event.end}\nRemarks: {event.remarks}\n',
-        'admin@meetings.com',
+        f"Name: {event.name}\nDescription: {event.description}\nVenue: {venue}\nStart: {event.start}\nEnd: {event.end}\nRemarks: {event.remarks}\n",
+        "admin@meetings.com",
         emails,
     )
 
 
 @login_required
-def update_event(request):
-    event = Events.objects.get(id=request.GET['id'])
-    event.end = request.GET['end']
-    event.name = request.GET['title']
-    event.start = request.GET['start']
-    event.save()
-    emails = json.loads(event.staff_emails)
-    send_notifications('Meeting updated', event, emails)
-    return JsonResponse({})
+def update_event(request: HttpRequest):
+    if upsert_event_instance(request):
+        return JsonResponse({"statusText": "Meeting details updated."})
+    return HttpResponseBadRequest()
+
+
+def upsert_event_instance(request: HttpRequest):
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        data = request.POST.copy()
+
+    try:
+        event = Event.objects.get(id=data.get("id", None))
+        event_user: AbstractBaseUser = event.user
+    except Event.DoesNotExist:
+        event = None
+        event_user = User()
+
+    request_user = request.user
+    if event and event_user.pk is not request_user.pk:
+        return HttpResponseForbidden()
+
+    if not isinstance(data["staff_emails"], list):
+        data["staff_emails"] = data["staff_emails"].split(",")
+    if isinstance(data["visitor_emails"], str) and data["visitor_emails"]:
+        data["visitor_emails"] = data["visitor_emails"].split(",")
+    else:
+        data["visitor_emails"] = []
+
+    event_form = EventForm(data, instance=event)
+    if event_form.is_valid():
+        event = event_form.save(commit=False)
+        if not event.user_id:
+            event.user = request_user
+        event.save()
+        event_form.save_m2m()
+        send_notifications("Meeting updated", event)
+        return True
+    raise SyntaxError("Bad Request")

@@ -1,3 +1,47 @@
-{% if alert %}
-<div class="alert alert-success mt-3" role="alert">{{ alert }}</div>
-{% endif %}
+{{ alert|json_script:"alert_message" }}
+
+{% block head %}
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+<style>
+    .toast-success {
+        background: seagreen;
+    }
+
+    .toast-error {
+        background: indianred;
+    }
+
+    .toast-info {
+        background: gray;
+    }
+</style>
+{% endblock %}
+
+{% block script %}
+<script defer>
+    const createToast = (message, type='info') => {
+        const typeClassnameMap = {
+            success: 'toast-success',
+            error: 'toast-error',
+            info: 'toast-info',
+        }
+        Toastify({
+            text: message,
+            duration: 3000,
+            newWindow: true,
+            close: true,
+            gravity: "top", // `top` or `bottom`
+            position: "right", // `left`, `center` or `right`
+            stopOnFocus: true, // Prevents dismissing of toast on hover
+            className: typeClassnameMap[type]
+        }).showToast();
+    }
+    window.mymeet.createToast = createToast
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const alertMessage = JSON.parse(document.getElementById('alert_message').textContent || 'null');
+        if (alertMessage == null) return;
+    });
+</script>
+{% endblock %}

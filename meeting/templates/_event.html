@@ -1,70 +1,88 @@
+{% block head %} {{ form.media }} {% endblock %}
+{% block script %}
+<script defer>
+    const updateModal = (event) => {
+        const isOwner = '{{ user.pk|escapejs }}' == `${event.owner_id}`;
+        // Did it with good ol' js cuz JQuery can't update value for wudevs reason.
+        document.getElementById('id_eventId').value = event.id
+
+        // Disable fields if not owner.
+        const handleAttrs = (inputEl) => {
+            if (!inputEl) return;
+            inputEl.readOnly = !isOwner;
+            inputEl.disabled = !isOwner;
+        };
+
+        handleAttrs($('#id_description').val(event.description)[0]);
+        handleAttrs($('#id_ees1').prop('checked', event.ees1)[0]);
+        handleAttrs($('#id_ees2').prop('checked', event.ees2)[0]);
+        handleAttrs($('#id_eventLabel').text(event.title)[0]);
+        handleAttrs($('#id_name').val(event.title)[0]);
+        handleAttrs($('#id_remarks').val(event.remarks)[0]);
+        handleAttrs($('#id_venue').val(event.venue)[0]);
+        const startDate = event.start.format('YYYY-MM-DD HH:mm:ss');
+        const endDate = event.end ? event.end.format('YYYY-MM-DD HH:mm:ss') : startDate;
+        handleAttrs($('#id_start').val(startDate)[0]);
+        handleAttrs($('#id_end').val(endDate)[0]);
+        // JQuery things, again.
+        // Select input sibling to class input-group that has a child with ID.
+        document.querySelector('.input-group:has(#id_start) ~ input').value = startDate;
+        document.querySelector('.input-group:has(#id_end) ~ input').value = endDate;
+
+        window.mymeet.choices.id_visitor_emails.clearStore();
+        window.mymeet.choices.id_staff_emails.removeActiveItems();
+        window.mymeet.choices.id_staff_emails.setChoiceByValue(event.staff_emails);
+        window.mymeet.choices.id_visitor_emails.setValue(event.visitor_emails);
+        Object.values(window.mymeet.choices).forEach((el) => isOwner ? el.enable() : el.disable());
+
+        // Show or hide ownerButtons.
+        if (isOwner) $('#ownerButtons').show();
+        else $('#ownerButtons').hide()
+    };
+    window.mymeet.updateModal = updateModal;
+
+    document.addEventListener('DOMContentLoaded', () => { 
+        const form = document.getElementById('event_form');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formdata = new FormData(form, e.submitter);
+            const event = Object.fromEntries(formdata.entries());
+            // Get arrays.
+            ['staff_emails'].forEach((el) => event[el] = formdata.getAll(el))
+            window.mymeet.updateEvent(event)
+        });
+    });
+</script>
+{% endblock %}
+
 <div class="modal fade" id="event" data-bs-keyboard="false" tabindex="-1" aria-labelledby="eventLabel"
     aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <form class="modal-content" method="post">
+        <form id="event_form" class="modal-content">
             <div class="modal-header">
                 <h1 class="modal-title fs-5" id="eventLabel"></h1>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <div class="modal-body">
+                <input type="hidden" id="id_eventId" name="id" value="" />
                 {% csrf_token %}
-                <input id="eventId" name="id" type="hidden">
 
-                <div class="row mb-3">
-                    <label for="name" class="col-md-4 col-form-label fw-bold">Meeting Title</label>
+                {% for field in form %}
+                <div class="d-flex flex-row justify-content-between mb-3">
+                    {{ field.label_tag }}
                     <div class="col-md-8">
-                        <input class="form-control" id="name" name="name">
+                        {{ field }}
                     </div>
                 </div>
-
-                <div class="row mb-3">
-                    <label for="description" class="col-md-4 col-form-label fw-bold">Description</label>
-                    <div class="col-md-8">
-                        <input class="form-control" id="description" name="description">
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <div class="col-md-4 col-form-label fw-bold">Venue</div>
-
-                    <div class="col-md-8">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-check form-check-inline mb-3">
-                                    <label class="form-check-label" for="ees1">EES Meeting Room Level 27</label>
-                                    <input class="form-check-input" type="checkbox" id="ees1" name="ees1" value="True">
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-check form-check-inline mb-3">
-                                    <label class="form-check-label" for="ees2">EES Meeting Room Level 23</label>
-                                    <input class="form-check-input" type="checkbox" id="ees2" name="ees2" value="True">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row mb-3">
-                    <label for="remarks" class="col-md-4 col-form-label fw-bold">Remarks</label>
-                    <div class="col-md-8">
-                        <input class="form-control" id="remarks" name="remarks">
-                    </div>
-                </div>
-
-                <div class="row">
-                    <label for="staffEmails" class="col-md-4 col-form-label fw-bold">Staff emails</label>
-                    <div class="col-md-8">
-                        <input class="form-control" id="staffEmails" readonly>
-                    </div>
-                </div>
+                {% endfor %}
             </div>
 
             <div class="modal-footer">
-                <button class="btn btn-primary" type="submit">Update</button>
-                <button class="btn btn-danger" id="deleteEvent" type="button">Delete</button>
+                <div id="ownerButtons">
+                    <button class="btn btn-primary" id="updateEvent" type="submit">Update</button>
+                    <button class="btn btn-danger" id="deleteEvent" type="button">Delete</button>
+                </div>
                 <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Close</button>
             </div>
         </form>
