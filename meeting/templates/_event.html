@@ -1,8 +1,10 @@
 {% block head %} {{ form.media }} {% endblock %}
 {% block script %}
 <script defer>
-    const updateModal = (event) => {
-        const isOwner = '{{ user.pk|escapejs }}' == `${event.owner_id}`;
+    const updateModal = (event = {}) => {
+        const isNew = typeof event.owner_id == "undefined"
+        const isOwner = isNew || '{{ user.pk|escapejs }}' == `${event.owner_id}`;
+
         // Did it with good ol' js cuz JQuery can't update value for wudevs reason.
         document.getElementById('id_eventId').value = event.id
 
@@ -13,17 +15,21 @@
             inputEl.disabled = !isOwner;
         };
 
-        handleAttrs($('#id_description').val(event.description)[0]);
-        handleAttrs($('#id_ees1').prop('checked', event.ees1)[0]);
-        handleAttrs($('#id_ees2').prop('checked', event.ees2)[0]);
-        handleAttrs($('#id_eventLabel').text(event.title)[0]);
-        handleAttrs($('#id_name').val(event.title)[0]);
-        handleAttrs($('#id_remarks').val(event.remarks)[0]);
-        handleAttrs($('#id_venue').val(event.venue)[0]);
-        const startDate = event.start.format('YYYY-MM-DD HH:mm:ss');
+        handleAttrs($('#id_description').val(event.description)[0] || "");
+        handleAttrs($('#id_eventLabel').text(event.title)[0] || "");
+        handleAttrs($('#id_name').val(event.title)[0] || "");
+        handleAttrs($('#id_remarks').val(event.remarks)[0] || "");
+        handleAttrs($('#id_venue').val(event.venue)[0] || "");
+        $('#id_ees1')[0].checked = event.ees1
+        $('#id_ees2')[0].checked = event.ees2
+        handleAttrs($('#id_ees1')[0]);
+        handleAttrs($('#id_ees2')[0]);
+        const startDate = event.start
+            ? event.start.format('YYYY-MM-DD HH:mm:ss')
+            : "";
         const endDate = event.end ? event.end.format('YYYY-MM-DD HH:mm:ss') : startDate;
-        handleAttrs($('#id_start').val(startDate)[0]);
-        handleAttrs($('#id_end').val(endDate)[0]);
+        handleAttrs($('#id_start').val(startDate)[0] || "");
+        handleAttrs($('#id_end').val(endDate)[0] || "");
         // JQuery things, again.
         // Select input sibling to class input-group that has a child with ID.
         document.querySelector('.input-group:has(#id_start) ~ input').value = startDate;
@@ -31,18 +37,31 @@
 
         window.mymeet.choices.id_visitor_emails.clearStore();
         window.mymeet.choices.id_staff_emails.removeActiveItems();
-        window.mymeet.choices.id_staff_emails.setChoiceByValue(event.staff_emails);
-        window.mymeet.choices.id_visitor_emails.setValue(event.visitor_emails);
+        window.mymeet.choices.id_staff_emails.setChoiceByValue(event.staff_emails || []);
+        window.mymeet.choices.id_visitor_emails.setValue(event.visitor_emails || []);
         Object.values(window.mymeet.choices).forEach((el) => isOwner ? el.enable() : el.disable());
 
         // Show or hide ownerButtons.
         if (isOwner) $('#ownerButtons').show();
         else $('#ownerButtons').hide()
+
+        // Show or hide updateButtons.
+        if (isNew) {
+            $('#updateButtons').hide()
+            $('#addEvent').show()
+        }
+        else {
+            $('#updateButtons').show()
+            $('#addEvent').hide()
+        };
     };
-    window.mymeet.updateModal = updateModal;
 
     document.addEventListener('DOMContentLoaded', () => {
+        const eventModal = new bootstrap.Modal(`#event`);
+        window.mymeet.eventModal = eventModal
+        window.mymeet.eventModal.updateModal = updateModal;
         const form = document.getElementById('event_form');
+
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             const formdata = new FormData(form, e.submitter);
@@ -51,6 +70,7 @@
             ['staff_emails'].forEach((el) => event[el] = formdata.getAll(el))
             window.mymeet.updateEvent(event)
         });
+
     });
 </script>
 {% endblock %}
@@ -80,8 +100,11 @@
 
             <div class="modal-footer">
                 <div id="ownerButtons">
-                    <button class="btn btn-primary" id="updateEvent" type="submit">Update</button>
-                    <button class="btn btn-danger" id="deleteEvent" type="button">Delete</button>
+                    <button class="btn btn-success" id="addEvent" type="submit">Add</button>
+                    <span id="updateButtons">
+                        <button class="btn btn-primary" id="updateEvent" type="submit">Update</button>
+                        <button class="btn btn-danger" id="deleteEvent" type="button">Delete</button>
+                    </span>
                 </div>
                 <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Close</button>
             </div>

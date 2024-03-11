@@ -17,7 +17,6 @@
 <script>
     $(document).ready(function () {
         const createToast = window.mymeet.createToast;
-        const eventModal = new bootstrap.Modal(`#event`);
         const calendar = $('#calendar').fullCalendar(
             {
                 header:
@@ -28,7 +27,7 @@
                 },
                 editable: true,
                 eventClick: viewEvent,
-                eventDrop: updateEvent,
+                eventDrop: window.mymeet.updateEvent,
                 eventOverlap: false,
                 eventResize: updateEvent,
                 events: '/get_events/',
@@ -61,11 +60,6 @@
             }
         });
 
-        function formatDateTime(datetime) {
-            if (!moment.isMoment(datetime)) return datetime;
-            return $.fullCalendar.formatDate(datetime, 'Y-MM-DD HH:mm:ss');
-        }
-
         function removeEvent(event) {
             if (confirm(`Do you want to remove ${event.title}?`)) {
                 $.ajax({
@@ -80,18 +74,34 @@
             }
         }
 
+        function viewEvent(event) {
+            $('#deleteEvent').click(function () {
+                eventModal.hide();
+                removeEvent(event);
+            });
+
+            window.mymeet.eventModal.updateModal(event)
+            window.mymeet.eventModal.show()
+        }
+
+        function formatDateTime(datetime) {
+            if (!moment.isMoment(datetime)) return datetime;
+            return $.fullCalendar.formatDate(datetime, 'Y-MM-DD HH:mm:ss');
+        }
+
         function updateEvent(event) {
-            event.start = formatDateTime(event.start)
-            event.end = formatDateTime(event.end || event.start)
-            event.name ??= event.title
+            event.id = event.id == 'undefined' ? undefined : event.id;
+            event.start = formatDateTime(event.start);
+            event.end = formatDateTime(event.end || event.start);
+            event.name ??= event.title;
             // Convert JQuery object back to POJO.
             event = Object.fromEntries(
                 Object.entries(event)
                     .filter(([k, v]) => ['id', 'name', 'description', 'remarks', 'start', 'end', 'ees2', 'ees1', 'staff_emails', 'visitor_emails'].includes(k))
-            )
+            );
             $.ajax({
                 data: JSON.stringify(event),
-                url: '/update_event/',
+                url: event.id ? '/update_event/' : '/add_event/',
                 method: 'POST',
                 contentType: "application/json; charset=utf-8",
                 error: function (data) { createToast(data.statusText || 'An unknown error has occured. Please contact admin.', 'error'); },
@@ -99,20 +109,7 @@
                 complete: function (data) { calendar.fullCalendar('refetchEvents'); }
             });
         }
-        window.mymeet.updateEvent = updateEvent
-
-        function viewEvent(event) {
-            $('#deleteEvent').click(function () {
-                eventModal.hide();
-                removeEvent(event);
-            });
-
-            $(`#event`).on('show.bs.modal', function () {
-                window.mymeet.updateModal(event);
-            });
-
-            eventModal.show();
-        }
+        window.mymeet.updateEvent = updateEvent;
     });
 </script>
 {% endblock %}
