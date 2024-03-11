@@ -8,7 +8,7 @@ from django.http import (
 )
 from django.shortcuts import render, redirect
 from meeting.forms import EventForm, RegisterForm
-from meeting.models import Event, User
+from meeting.models import ActiveEvent, Event, User
 from django.contrib.auth.base_user import AbstractBaseUser
 import json
 
@@ -38,7 +38,7 @@ def add_event(request):
 def get_events(request):
     events = []
 
-    for event in Event.objects.all():
+    for event in ActiveEvent.objects.all():
         events.append(
             {
                 "id": event.id,
@@ -87,7 +87,7 @@ def register(request):
 
 @login_required
 def remove_event(request):
-    event = Event.objects.get(id=request.POST["id"])
+    event = ActiveEvent.objects.get(id=request.POST["id"])
     event_user: AbstractBaseUser = event.user
     request_user = request.user
     if event_user.pk is request_user.pk:
@@ -125,7 +125,7 @@ def upsert_event_instance(request: HttpRequest):
         data = request.POST.copy()
 
     try:
-        event = Event.objects.get(id=data.get("id", None))
+        event = ActiveEvent.objects.get(id=data.get("id", None))
         event_user: AbstractBaseUser = event.user
     except Event.DoesNotExist:
         event = None

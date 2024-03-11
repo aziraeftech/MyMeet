@@ -1,3 +1,4 @@
+from typing import Any
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -10,6 +11,9 @@ class User(AbstractUser):
     def __str__(self) -> str:
         return self.email
 
+class BaseSoftDeleteManager(models.Manager):
+    def get_queryset(self) -> models.QuerySet:
+        return super().get_queryset().filter(is_active=True)
 
 class Event(models.Model):
     name = models.CharField(max_length=128)
@@ -25,6 +29,18 @@ class Event(models.Model):
         User,
         on_delete=models.CASCADE,
     )
+    is_active = models.BooleanField(default=True)
+
+    def delete(self, using: Any = ..., keep_parents: bool = ...) -> "tuple[int, dict[str, int]]":
+        self.is_active = False
+        self.save()
 
     def __str__(self) -> str:
         return f"{self.name} | {self.start} - {self.end}"
+    
+
+class ActiveEvent(Event):
+    objects = BaseSoftDeleteManager()
+    class Meta:
+        proxy = True
+
