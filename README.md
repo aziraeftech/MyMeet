@@ -23,9 +23,7 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 ```
 
-2. Run `./mymeet.sh` in the folder from the terminal. (You can use the Git Bash terminal if you are on windows.)
-
-3. Run `docker logs -f mymeet-web-1` to open the system logs.
+2. Run `./mymeet.sh up` in the folder from the terminal. (You can use the Git Bash terminal if you are on windows.)
 
 3. Connect to system using the URL `localhost:8000`.
 
