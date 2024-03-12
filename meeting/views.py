@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.http import (
@@ -6,6 +7,7 @@ from django.http import (
     HttpResponseForbidden,
     JsonResponse,
 )
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import render, redirect
 from meeting.forms import EventForm, RegisterForm
 from meeting.models import ActiveEvent, Event, User
@@ -13,25 +15,25 @@ from django.contrib.auth.base_user import AbstractBaseUser
 import json
 
 
-@login_required
-def add_event(request):
-    if request.method == "POST":
-        if upsert_event_instance(request):
-            return redirect("home")
+# @login_required
+# def add_event(request):
+# if request.method == "POST":
+#     if upsert_event_instance(request):
+#         return redirect("home")
 
-    else:
-        form = EventForm()
+# else:
+#     form = EventForm()
 
-    return render(
-        request,
-        "add_event.html",
-        {
-            "users": [
-                {"email": user.email, "id": user.pk} for user in User.objects.all()
-            ],
-            "form": form,
-        },
-    )
+# return render(
+#     request,
+#     "add_event.html",
+#     {
+#         "users": [
+#             {"email": user.email, "id": user.pk} for user in User.objects.all()
+#         ],
+#         "form": form,
+#     },
+# )
 
 
 @login_required
@@ -101,7 +103,7 @@ def send_notifications(message, event):
     ees2 = "EES Meeting Room Level 23"
     venue = ees1 if event.ees1 else "", ees2 if event.ees2 else ""
     emails = [staff.email for staff in event.staff_emails.all()]
-    emails += event.visitor_emails
+    emails += event.visitor_emails or []
 
     send_mail(
         message,
@@ -113,9 +115,13 @@ def send_notifications(message, event):
 
 @login_required
 def update_event(request: HttpRequest):
-    if upsert_event_instance(request):
-        return JsonResponse({"statusText": "Meeting details updated."})
-    return HttpResponseBadRequest()
+    try:
+        if upsert_event_instance(request):
+            return JsonResponse({"statusText": "Meeting details updated."})
+    except PermissionDenied as e:
+        return HttpResponseForbidden()
+    except ValidationError as e:
+        return HttpResponseBadRequest(e.error_list)
 
 
 def upsert_event_instance(request: HttpRequest):
@@ -133,7 +139,7 @@ def upsert_event_instance(request: HttpRequest):
 
     request_user = request.user
     if event and event_user.pk is not request_user.pk:
-        return HttpResponseForbidden()
+        raise PermissionDenied("Permission denied.")
 
     if not isinstance(data["staff_emails"], list):
         data["staff_emails"] = data["staff_emails"].split(",")
@@ -151,4 +157,9 @@ def upsert_event_instance(request: HttpRequest):
         event_form.save_m2m()
         send_notifications("Meeting updated", event)
         return True
-    raise SyntaxError("Bad Request")
+    err = ValidationError(
+        ";".join([f"{k}:{v}" for k, v in event_form.errors.items()]),
+        code="invalid_data",
+    )
+    err.update_error_dict(event_form.errors)
+    raise err
