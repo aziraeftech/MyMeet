@@ -27,7 +27,6 @@ SECRET_KEY = "django-insecure-d_r4qw@)^@p*en9yn(e^$^72%&+r)t@sol9-y4hfxm9v-fpk@!
 DEBUG = os.environ.get("ENV", "PROD") == "DEV"
 
 ALLOWED_HOSTS = [
-    "mymeet.local",
 ]
 
 
