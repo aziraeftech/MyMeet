@@ -23,14 +23,15 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 ```
 
-2. Run `docker compose --env-file ./.env --env-file ./.env.override up` in the folder from the terminal. Any messages to STDOUT and STDERR will be displayed in the terminal.
+2. Run `./mymeet.sh` in the folder from the terminal. (You can use the Git Bash terminal if you are on windows.)
+
+3. Run `docker logs -f mymeet-web-1` to open the system logs.
 
 3. Connect to system using the URL `localhost:8000`.
 
 ### Access django shell (for manage.py)
-1. Run `docker ps` and find the container with a name similar to `{something}-web-1`. The something is usually the name of the base folder.
-2. Run `docker exec -it {the container's name} bash`.
-3. To exit the shell, run `exit`.
+1. Run `docker exec -it mymeet-web-1 bash`.
+2. To exit the shell, run `exit`.
 
 ## Issue Template
 ```md
