@@ -11,8 +11,6 @@ def start_debugger():
 
         debugpy.listen(("0.0.0.0", 3000))
         print("Listening for debugger...")
-        debugpy.wait_for_client()
-        print("Attached!")
 
 
 def main():

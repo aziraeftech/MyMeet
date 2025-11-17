@@ -26,8 +26,7 @@ SECRET_KEY = "django-insecure-d_r4qw@)^@p*en9yn(e^$^72%&+r)t@sol9-y4hfxm9v-fpk@!
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("ENV", "PROD") == "DEV"
 
-ALLOWED_HOSTS = [
-]
+ALLOWED_HOSTS = ['localhost', '127.0.0.1']
 
 
 # Application definition
@@ -145,17 +144,23 @@ DEFAULT_FROM_EMAIL = "admin@meetings.com"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
 
-if not DEBUG:
-    ANYMAIL = {
-        "MAILGUN_API_KEY": "key-44c98150d36ec57f2bd1024291a8f0ed",
-        "MAILGUN_SENDER_DOMAIN": "suarasabahtoday.com",
-    }
-    EMAIL_BACKEND = "anymail.backends.mailgun.EmailBackend"
-    SERVER_EMAIL = "admin@meetings.com"
-else:
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-    EMAIL_HOST = "172.18.0.5"
-    EMAIL_PORT = 1025
-    EMAIL_USE_TLS = False
-    EMAIL_HOST_USER = ""
-    EMAIL_HOST_PASSWORD = ""
+# if not DEBUG:
+#     ANYMAIL = {
+#         "MAILGUN_API_KEY": "key-44c98150d36ec57f2bd1024291a8f0ed",
+#         "MAILGUN_SENDER_DOMAIN": "suarasabahtoday.com",
+#     }
+#     EMAIL_BACKEND = "anymail.backends.mailgun.EmailBackend"
+#     SERVER_EMAIL = "admin@meetings.com"
+# else:
+#     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+#     EMAIL_HOST = "172.18.0.5"
+#     EMAIL_PORT = 1025
+#     EMAIL_USE_TLS = False
+#     EMAIL_HOST_USER = ""
+#     EMAIL_HOST_PASSWORD = ""
+ANYMAIL = {
+    "MAILGUN_API_KEY": "key-44c98150d36ec57f2bd1024291a8f0ed",
+    "MAILGUN_SENDER_DOMAIN": "suarasabahtoday.com",
+}
+EMAIL_BACKEND = "anymail.backends.mailgun.EmailBackend"
+SERVER_EMAIL = "admin@meetings.com"

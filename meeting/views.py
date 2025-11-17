@@ -81,15 +81,15 @@ def register(request):
             form.save()
             return redirect("home")
 
-    else:
-        form = RegisterForm()
+    else:rm = RegisterForm()
 
     return render(request, "registration/register.html", {"form": form})
 
 
 @login_required
 def remove_event(request):
-    event = ActiveEvent.objects.get(id=request.POST["id"])
+    data = request.GET.copy()
+    event = ActiveEvent.objects.get(id=data.get("id"))
     event_user: AbstractBaseUser = event.user
     request_user = request.user
     if event_user.pk is request_user.pk:

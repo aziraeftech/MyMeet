@@ -13,8 +13,10 @@ class EventForm(forms.ModelForm):
     def clean(self) -> "dict[str, Any]":
         data = super().clean()
 
+        qs = ActiveEvent.objects.filter()
+
         if self.data.get("id"):
-            qs = ActiveEvent.objects.exclude(pk=self.data.get("id"))
+            qs = qs.exclude(pk=self.data.get("id"))
 
         ees_list = []
         if self.cleaned_data.get("ees1"):
